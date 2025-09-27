@@ -1,0 +1,54 @@
+# Windows-optimized Ollama Dockerfile with NPU support
+FROM debian:bookworm-slim
+
+# Install system dependencies including NPU drivers
+RUN apt-get update && apt-get install -y \\
+    curl \\
+    ca-certificates \\
+    bash \\
+    wget \\
+    htop \\
+    pciutils \\
+    lshw \\
+    clinfo \\
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Ollama
+RUN curl -fsSL https://ollama.com/install.sh | sh
+
+# Set environment variables for optimized performance with NPU support
+ENV OLLAMA_HOST=0.0.0.0
+ENV OLLAMA_NUM_PARALLEL=2
+ENV OLLAMA_MAX_LOADED_MODELS=1
+ENV OLLAMA_FLASH_ATTENTION=1
+
+# NPU-specific environment variables
+ENV OLLAMA_GPU_LAYERS=35
+ENV OLLAMA_NUM_GPU=1
+ENV OLLAMA_NUM_THREAD=4
+ENV OLLAMA_NUM_CTX=4096
+ENV OLLAMA_USE_NPU=1
+ENV OLLAMA_NPU_DEVICE=0
+ENV OLLAMA_NPU_PLATFORM=auto
+
+# AMD ROCm settings for Ryzen AI NPU
+ENV HSA_OVERRIDE_GFX_VERSION=11.0.0
+ENV ROCR_VISIBLE_DEVICES=0
+ENV HIP_VISIBLE_DEVICES=0
+
+# Performance optimizations
+ENV OLLAMA_GPU_OVERHEAD=0
+ENV OLLAMA_LOW_VRAM=0
+
+# Create directory for Ollama data
+RUN mkdir -p /root/.ollama
+
+WORKDIR /app
+
+# Copy entrypoint script
+COPY ollama-entrypoint.sh /app/ollama-entrypoint.sh
+RUN chmod +x /app/ollama-entrypoint.sh
+
+EXPOSE 11434
+
+ENTRYPOINT ["/app/ollama-entrypoint.sh"]

@@ -1,0 +1,45 @@
+services:
+  ollama:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ollama
+    container_name: sugarmillfe-ai-ollama
+    ports:
+      - "11434:11434"
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+      - ./docker/ollama-entrypoint.sh:/app/ollama-entrypoint.sh:ro
+    environment:
+      # NPU/GPU acceleration settings for AMD Ryzen AI
+      - OLLAMA_DEBUG=1
+      - OLLAMA_NUM_PARALLEL=4
+      - OLLAMA_MAX_LOADED_MODELS=2
+      - OLLAMA_FLASH_ATTENTION=1
+      # Enable NPU for AMD Ryzen AI processors
+      - OLLAMA_GPU_LAYERS=35
+      - OLLAMA_NUM_GPU=1
+      - OLLAMA_NUM_THREAD=8
+      - OLLAMA_NUM_CTX=4096
+      - OLLAMA_USE_NPU=1
+      - OLLAMA_NPU_DEVICE=0
+      - OLLAMA_NPU_PLATFORM=auto
+      # AMD ROCm settings for Ryzen AI NPU
+      - HSA_OVERRIDE_GFX_VERSION=11.0.0
+      - ROCR_VISIBLE_DEVICES=0
+      - HIP_VISIBLE_DEVICES=0
+      # Performance optimizations
+      - OLLAMA_GPU_OVERHEAD=0
+      - OLLAMA_LOW_VRAM=0
+    # Note: Windows Docker Desktop doesn't support device passthrough
+    # For GPU/NPU access on Windows, use WSL2 or run Ollama natively
+    networks:
+      - ai-network
+
+volumes:
+  ollama_data:
+    driver: local
+
+networks:
+  ai-network:
+    driver: bridge
